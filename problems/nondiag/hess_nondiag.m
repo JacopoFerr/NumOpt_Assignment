@@ -2,15 +2,12 @@ function H = hess_nondiag(x)
 
     n = length(x);
 
-    % Cyclic variables
-    xp = circshift(x, -1);
-    xm = circshift(x, 1);
+    xp = [x(2:end); x(1)];
+    xm = [x(end); x(1:end-1)];
 
-    % Cyclic indices
-    i  = (1:n)';
-    ip = circshift(i, -1);
-    im = circshift(i, 1);
-
+    i = (1:n)';
+    ip = [2:n, 1]';
+    im = [n, 1:n-1]';
     % Main diagonal
     d = 1 - xm / 5 + 3 * x.^2 / 50;
 

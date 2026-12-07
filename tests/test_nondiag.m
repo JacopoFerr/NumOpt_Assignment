@@ -2,9 +2,6 @@
 clear;
 clc;
 
-% Add project folders to MATLAB path
-project_root = fileparts(fileparts(mfilename('fullpath')));
-addpath(genpath(project_root));
 
 %% Test 1 - Analytical reference values
 

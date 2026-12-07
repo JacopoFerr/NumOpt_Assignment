@@ -1,7 +1,7 @@
 function f = f_nondiag(x)
 
     % Cyclic successor
-    xp = circshift(x, -1);
+    xp = [x(2:end); x(1)];
 
     % Residual vector
     r = x - xp.^2 / 10;
