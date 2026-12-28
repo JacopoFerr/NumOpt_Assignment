@@ -4,12 +4,19 @@
 % starting point, for n = 2, 10^3, 10^5, with Finite Differences:
 %   - 'fd_hess': exact gradient, FD Hessian (Jacobian of the gradient);
 %   - 'fd_both': FD gradient, FD Hessian (from function values only).
-% Steps h in {1e-12, 1e-8, 1e-4}.
+%
+% Two modes for the FD steps (variable h_mode below):
+%   'tuned': only the steps chosen in tuned_fd_<problem>(method, n,
+%            derivative_type), i.e. one run per method, n and case
+%            (the runs for Table 3);
+%   'all'  : every step h in {1e-12, 1e-8, 1e-4} (exploration, used to
+%            choose the steps).
 %
 % The parameters are the SAME as point 3 (get_params), as required by the
 % assignment: do not change them here.
 %
-% Output: results/fd_results.mat, containing
+% Output: results/fd_results.mat ('tuned') or results/fd_all_results.mat
+% ('all'), containing
 %     results = struct array with one element per run (see run_experiment);
 %     failed  = cell array with the runs stopped by an error.
 
@@ -20,16 +27,14 @@ setup_project();
 %% Experiment list
 
 n_values = [2, 1e3, 1e5];
-h_values = [1e-12, 1e-8, 1e-4];
 
+h_mode = 'tuned';                  % 'tuned' or 'all'
+
+% Only for h_mode = 'all':
+h_values = [1e-12, 1e-8, 1e-4];
 % 'all' : every pair (h_grad, h_hess) in the 'fd_both' case (9 runs);
 % 'same': only h_grad = h_hess (3 runs).
 pair_mode = 'all';
-
-% The nonlinear CG does not use the Hessian, so 'fd_hess' would give the
-% same results as the exact case. Set to true only if the CG
-% preconditioner uses the (FD) Hessian.
-run_ncg_fd_hess = false;
 
 experiments = { ...
     'nondiag', {'modified_newton', 'truncated_newton'}; ...
@@ -46,40 +51,69 @@ for p = 1:size(experiments, 1)
     problem = feval(['config_', experiments{p, 1}]);
     methods = experiments{p, 2};
 
+    % FD steps chosen for this problem (if the file exists)
+    tuned_fd_file = ['tuned_fd_', problem.name];
+    use_tuned = strcmp(h_mode, 'tuned');
+    if use_tuned && exist(tuned_fd_file, 'file') ~= 2
+        warning('run_fd:noTunedFD', ...
+            '%s.m not found: all the FD steps are used for %s.', ...
+            tuned_fd_file, problem.name);
+        use_tuned = false;
+    end
+
     for m = 1:numel(methods)
 
         method = methods{m};
-        uses_hessian = ~strcmp(method, 'ncg_pr');
-
-        % List of the FD cases for this method.
-        % Each row: derivative_type, h_grad, h_hess
-        cases = {};
-
-        % Case a: exact gradient, FD Hessian
-        if uses_hessian || run_ncg_fd_hess
-            for h = h_values
-                cases(end+1, :) = {'fd_hess', NaN, h};
-            end
-        end
-
-        % Case b: FD gradient, FD Hessian
-        for hg = h_values
-            if ~uses_hessian
-                cases(end+1, :) = {'fd_both', hg, NaN};
-            elseif strcmp(pair_mode, 'same')
-                cases(end+1, :) = {'fd_both', hg, hg};
-            else
-                for hh = h_values
-                    cases(end+1, :) = {'fd_both', hg, hh};
-                end
-            end
-        end
 
         for n = n_values
 
             % Same parameters as point 3, and same starting point
             params = get_params(problem.name, method, n);
             x0 = problem.x0(n);
+
+            % Does the method use the Hessian? The nonlinear CG uses it
+            % only through the preconditioner 'hess_diag'; otherwise
+            % 'fd_hess' would give the same results as the exact case.
+            uses_hessian = ~strcmp(method, 'ncg_pr') || ...
+                strcmp(params.precond, 'hess_diag');
+
+            % List of the FD cases. Each row: derivative_type, h_grad, h_hess
+            cases = {};
+
+            if use_tuned
+
+                if uses_hessian
+                    [hg, hh] = feval(tuned_fd_file, method, n, 'fd_hess');
+                    cases(end+1, :) = {'fd_hess', hg, hh};
+                end
+                [hg, hh] = feval(tuned_fd_file, method, n, 'fd_both');
+                if ~uses_hessian
+                    hh = NaN;      % Hessian not used
+                end
+                cases(end+1, :) = {'fd_both', hg, hh};
+
+            else
+
+                % Case a: exact gradient, FD Hessian
+                if uses_hessian
+                    for h = h_values
+                        cases(end+1, :) = {'fd_hess', NaN, h};
+                    end
+                end
+                % Case b: FD gradient, FD Hessian
+                for hg = h_values
+                    if ~uses_hessian
+                        cases(end+1, :) = {'fd_both', hg, NaN};
+                    elseif strcmp(pair_mode, 'same')
+                        cases(end+1, :) = {'fd_both', hg, hg};
+                    else
+                        for hh = h_values
+                            cases(end+1, :) = {'fd_both', hg, hh};
+                        end
+                    end
+                end
+
+            end
 
             for c = 1:size(cases, 1)
 
@@ -104,11 +138,7 @@ for p = 1:size(experiments, 1)
                     continue;
                 end
 
-                % With FD gradients the method stops when the APPROXIMATED
-                % gradient is small: convergence is judged on the exact one.
-                result.converged_exact = ...
-                    result.exact_gradnorm < params.tolgrad;
-
+                % (result.converged_exact is computed by run_experiment)
                 if isempty(results)
                     results = result;
                 else
@@ -132,7 +162,11 @@ end
 %% Save the results
 
 project_root = fileparts(which('setup_project'));
-output_file = fullfile(project_root, 'results', 'fd_results.mat');
+if strcmp(h_mode, 'tuned')
+    output_file = fullfile(project_root, 'results', 'fd_results.mat');
+else
+    output_file = fullfile(project_root, 'results', 'fd_all_results.mat');
+end
 save(output_file, 'results', 'failed');
 
 fprintf('\n%d runs completed, %d failed, total time %.1f s.\n', ...
