@@ -25,6 +25,14 @@ switch method
         params.alpha0 = 1;
         params.restart = true;
 
+        % Diagonal preconditioner (see run_experiment):
+        %   'none'      : no preconditioning (plain PR-CG);
+        %   'index'     : m_i = i, the scale factor of the i-th term;
+        %   'hess_diag' : m_i = max(|H_ii(x_k)|, precond_floor), from the
+        %                 Hessian diagonal (exact or FD, as the derivatives).
+        params.precond = 'none';
+        params.precond_floor = 1e-2;
+
     otherwise
 
         error('Unknown optimization method.');

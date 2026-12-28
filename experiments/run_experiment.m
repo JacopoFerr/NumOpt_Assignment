@@ -123,6 +123,22 @@ switch config.method
 
     case 'ncg_pr'
 
+        % Diagonal preconditioner M = diag(m(x))
+        switch params.precond
+            case 'none'
+                precond = [];
+            case 'index'
+                % m_i = i: fixed scaling of the variables
+                m_index = (1:length(x0))';
+                precond = @(x) m_index;
+            case 'hess_diag'
+                % m_i = |H_ii(x)|, bounded away from zero. Hessf is the
+                % exact or the FD Hessian diagonal, as derivative_type.
+                precond = @(x) max(abs(Hessf(x)), params.precond_floor);
+            otherwise
+                error('Unknown preconditioner.');
+        end
+
         [xk,fk,gradnorm,k,xseq,btseq,info] = ...
             ncg_pr_bcktrck( ...
                 x0,f,gradf, ...
@@ -133,7 +149,8 @@ switch config.method
                 params.rho, ...
                 params.btmax, ...
                 params.restart, ...
-                store_xseq);
+                store_xseq, ...
+                precond);
 
     otherwise
 
@@ -160,6 +177,10 @@ result.iterations = k;
 
 % Termination and computational time
 result.converged = info.converged;
+% With FD gradients the method stops when the APPROXIMATED gradient is
+% small: converged_exact judges convergence on the EXACT gradient and is
+% the flag to use in the tables.
+result.converged_exact = result.exact_gradnorm < params.tolgrad;
 result.flag = info.flag;
 result.time = info.time;
 

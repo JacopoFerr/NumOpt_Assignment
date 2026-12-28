@@ -1,10 +1,24 @@
 function [xk, fk, gradfk_norm, k, xseq, btseq, info] = ...
     ncg_pr_bcktrck(x0, f, gradf, alpha0, ...
-    kmax, tolgrad, c1, rho, btmax, restart, store_xseq)
+    kmax, tolgrad, c1, rho, btmax, restart, store_xseq, precond)
 %
 % [xk, fk, gradfk_norm, k, xseq, btseq, info] = ...
 %     ncg_pr_bcktrck(x0, f, gradf, alpha0, ...
-%     kmax, tolgrad, c1, rho, btmax, restart, store_xseq)
+%     kmax, tolgrad, c1, rho, btmax, restart, store_xseq, precond)
+%
+% OPTIONAL DIAGONAL PRECONDITIONING (input precond):
+% precond = [] (or omitted): no preconditioning, the method is exactly
+%     the PR-CG described below;
+% precond = function handle m = precond(x) returning an n-by-1 vector
+%     with POSITIVE entries, the diagonal of the preconditioner
+%     M(x) = diag(m). The gradient is replaced by the preconditioned
+%     gradient z = M^{-1} gradf = gradf ./ m:
+%         p_0     = -z_0
+%         beta    = gradf_{k+1}' (z_{k+1} - z_k) / (gradf_k' z_k)   (PR)
+%         p_{k+1} = -z_{k+1} + beta_{k+1} p_k
+%     and the restart direction is -z. With m = 1 (all ones) this is the
+%     same as the non-preconditioned method. A good M rescales the
+%     variables so that the Hessian becomes well conditioned.
 %
 % Nonlinear Conjugate Gradient method, Polak-Ribiere version (PR-CG),
 % with backtracking (Armijo) line search.
@@ -48,7 +62,8 @@ function [xk, fk, gradfk_norm, k, xseq, btseq, info] = ...
 % restart = logical, behaviour when p_k is not a descent direction (see
 %     SAFEGUARD above);
 % store_xseq = logical; if true, all the iterates are stored in xseq
-%     (useful for the plots with n = 2; set false for large n).
+%     (useful for the plots with n = 2; set false for large n);
+% precond = (optional) diagonal preconditioner, see above.
 %
 % OUTPUTS:
 % xk = the last x computed by the function;
@@ -73,6 +88,12 @@ function [xk, fk, gradfk_norm, k, xseq, btseq, info] = ...
 
 tstart = tic;
 
+% Optional preconditioner: without it, M = I and z = gradf
+if nargin < 12
+    precond = [];
+end
+use_precond = ~isempty(precond);
+
 % Function handle for the Armijo condition
 farmijo = @(fk, alpha, c1_gradfk_pk) fk + alpha * c1_gradfk_pk;
 
@@ -96,7 +117,12 @@ xk = x0;
 fk = f(xk);
 gradfk = gradf(xk);
 gradfk_norm = norm(gradfk);
-pk = -gradfk;
+if use_precond
+    zk = gradfk ./ precond(xk);    % preconditioned gradient M^{-1} gradf
+else
+    zk = gradfk;
+end
+pk = -zk;
 k = 0;
 fseq(1) = fk;
 gradnormseq(1) = gradfk_norm;
@@ -110,8 +136,9 @@ while k < kmax && gradfk_norm >= tolgrad
     restarted = false;
     if gradfk_pk >= 0
         if restart
-            pk = -gradfk;
-            gradfk_pk = -gradfk_norm^2;
+            % Restart along -M^{-1} gradf (= -gradf without precond.)
+            pk = -zk;
+            gradfk_pk = -(gradfk' * zk);
             restarted = true;
         else
             flag = sprintf(['Stopped at iteration %d: p_k is not a ' ...
@@ -150,15 +177,22 @@ while k < kmax && gradfk_norm >= tolgrad
     xk = xnew;
     fk = fnew;
     gradfk_old = gradfk;
+    zk_old = zk;
     gradfk = gradf(xk);
     gradfk_norm = norm(gradfk);
+    if use_precond
+        zk = gradfk ./ precond(xk);
+    else
+        zk = gradfk;
+    end
 
     % ---------------------------------------------------------------
-    % 3.4 Polak-Ribiere beta
-    % 3.5 New direction p_{k+1} = -gradf(x_{k+1}) + beta_{k+1} p_k
+    % 3.4 Polak-Ribiere beta (preconditioned form; with z = gradf it
+    %     is the formula of the notes)
+    % 3.5 New direction p_{k+1} = -z_{k+1} + beta_{k+1} p_k
     % ---------------------------------------------------------------
-    betak = (gradfk' * (gradfk - gradfk_old)) / (gradfk_old' * gradfk_old);
-    pk = -gradfk + betak * pk;
+    betak = (gradfk' * (zk - zk_old)) / (gradfk_old' * zk_old);
+    pk = -zk + betak * pk;
 
     k = k + 1;
 

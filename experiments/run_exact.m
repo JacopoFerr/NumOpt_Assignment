@@ -63,10 +63,7 @@ for p = 1:size(experiments, 1)
                 continue;
             end
 
-            % Convergence judged on the EXACT gradient
-            result.converged_exact = ...
-                result.exact_gradnorm < params.tolgrad;
-
+            % (result.converged_exact is computed by run_experiment)
             if isempty(results)
                 results = result;
             else
