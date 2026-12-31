@@ -1,0 +1,13 @@
+problem;method;n;derivative_type;start_type;h_grad;h_hess;fk;gradnorm;exact_gradnorm;iterations;kmax;converged;time;converged_exact
+nondiag;modified_newton;2;exact;suggested;NaN;NaN;2,164983E-05;6,58E+04;6,58E+04;5;100;1;0,0793354;1
+nondiag;modified_newton;1000;exact;suggested;NaN;NaN;1,082492E-02;1,47E+06;1,47E+06;5;100;1;0,0293033;1
+nondiag;modified_newton;100000;exact;suggested;NaN;NaN;1,082492E-01;1,47E+07;1,47E+07;5;100;1;0,5215399;1
+nondiag;truncated_newton;2;exact;suggested;NaN;NaN;2,164983E-06;6,58E+03;6,58E+03;5;100;1;0,0255697;1
+nondiag;truncated_newton;1000;exact;suggested;NaN;NaN;1,082492E-02;1,47E+06;1,47E+06;5;100;1;0,0235656;1
+nondiag;truncated_newton;100000;exact;suggested;NaN;NaN;1,082492E+00;1,47E+07;1,47E+07;5;100;1;0,1337977;1
+diag;modified_newton;2;exact;suggested;NaN;NaN;-1,472136E+14;1,21E+00;1,21E+00;5;100;1;0,0531377;1
+diag;modified_newton;1000;exact;suggested;NaN;NaN;-4,274045E+14;3,02E+00;3,02E+00;7;100;1;0,0179048;1
+diag;modified_newton;100000;exact;suggested;NaN;NaN;-4,144376E+14;2,82E+01;2,82E+01;7;100;1;0,1084383;1
+diag;ncg_pr;2;exact;suggested;NaN;NaN;-1,472136E+14;1,80E+05;1,80E+05;6;100;1;0,0352986;1
+diag;ncg_pr;1000;exact;suggested;NaN;NaN;-4,274045E+14;1,05E+06;1,05E+06;15;100;1;0,0208165;1
+diag;ncg_pr;100000;exact;suggested;NaN;NaN;-4,144376E+14;3,63E+05;3,63E+05;21;100;1;0,4738948;1

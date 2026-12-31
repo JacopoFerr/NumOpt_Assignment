@@ -1,0 +1,186 @@
+RISULTATI DEI PUNTI 3, 4 E 5
+Assignment 1.1 - riepilogo delle esecuzioni MATLAB
+File generato dai MAT salvati nella cartella results.
+
+CRITERIO DI CONVERGENZA
+Una run e' contata come convergente se converged=1 e converged_exact=1.
+converged_exact verifica che la norma del gradiente esatto sia minore di tolgrad.
+Una run che non soddisfa entrambi i controlli e' indicata come NON CONVERGE.
+Gli errori di esecuzione sono contati separatamente in failed.
+Tempi espressi in secondi. I passi non applicabili sono indicati con n/a.
+
+-------------------------------------------------------------------------------
+PUNTO 2 - FUNZIONI E DERIVATE USATE NEGLI ESPERIMENTI
+-------------------------------------------------------------------------------
+I runner usano le funzioni e le derivate esatte e FD presenti in
+problems/diag e problems/nondiag. I risultati numerici sono riepilogati
+nei punti 3, 4 e 5 qui sotto.
+
+PIPELINE DEGLI ESPERIMENTI
+=========================
+Punto 2: funzioni e derivate esatte e FD sono gli input dei runner.
+Punto 3: ogni metodo parte dal punto suggerito e usa le derivate esatte.
+Punto 4: si esplora una griglia di passi FD, si scelgono le configurazioni
+tuned e si rilanciano i casi selezionati.
+Punto 5: si sceglie il punto finale della migliore run esatta convergente,
+si genera x0 casuale e si rilanciano i metodi da quel punto.
+
+-------------------------------------------------------------------------------
+PUNTO 3 - DERIVATE ESATTE, PUNTO INIZIALE SUGGERITO
+-------------------------------------------------------------------------------
+Configurazione usata: tolgrad=1e-6, kmax=100, c1=1e-4, rho=0.5, btmax=50.
+Parametri specifici: Modified Newton beta=1e-3, tau_maxit=100.
+Truncated Newton usa fterms=min(0.5,sqrt(norm(g))) e cg_maxit=100.
+NCG PR usa alpha0=1 e restart=true.
+Per NCG PR su diag e' attivo hess_diag con precond_floor=1e-2.
+Fonte dei risultati: results/exact_results.mat (12 run, 0 errori di esecuzione).
+
+RIEPILOGO DEL PUNTO 3
+---------------------
+Problema  Metodo            n       exact   totale
+diag      Modified Newton  2       1/1     1/1
+diag      Modified Newton  1000    1/1     1/1
+diag      Modified Newton  100000  1/1     1/1
+diag      NCG PR           2       1/1     1/1
+diag      NCG PR           1000    1/1     1/1
+diag      NCG PR           100000  1/1     1/1
+nondiag   Modified Newton  2       1/1     1/1
+nondiag   Modified Newton  1000    1/1     1/1
+nondiag   Modified Newton  100000  1/1     1/1
+nondiag   Truncated Newton 2       1/1     1/1
+nondiag   Truncated Newton 1000    1/1     1/1
+nondiag   Truncated Newton 100000  1/1     1/1
+
+Commento
+--------
+Con le derivate esatte convergono tutti i metodi per entrambe le funzioni
+e per tutte le dimensioni. La colonna exact riporta run convergenti su
+run eseguite; ogni metodo totalizza 3/3.
+
+-------------------------------------------------------------------------------
+PUNTO 4A - ESPLORAZIONE DEI PASSI FD PRIMA DEL TUNED
+-------------------------------------------------------------------------------
+Prima del run tuned sono stati provati h in {1e-12, 1e-8, 1e-4}.
+Per fd_hess si prova ogni h_hess; per fd_both tutte le 9 coppie
+(h_grad,h_hess). Il conteggio e' run convergenti/run totali.
+I parametri degli algoritmi restano quelli del punto 3.
+In questa fase variano i passi FD.
+Fonti: results/fd_diag_run_fd_results.mat e results/tuning_fd_nondiag.csv.
+
+Riepilogo dell'esplorazione
+--------------------------
+Problema  Metodo            n       fd_hess  fd_both  totale
+diag      Modified Newton  2       3/3      6/9      9/12
+diag      Modified Newton  1000    3/3      1/9      4/12
+diag      Modified Newton  100000  3/3      0/9      3/12
+diag      NCG PR           2       3/3      4/9      7/12
+diag      NCG PR           1000    3/3      1/9      4/12
+diag      NCG PR           100000  3/3      0/9      3/12
+nondiag   Modified Newton  2       3/3      6/9      9/12
+nondiag   Modified Newton  1000    3/3      6/9      9/12
+nondiag   Modified Newton  100000  3/3      6/9      9/12
+nondiag   Truncated Newton 2       3/3      9/9      12/12
+nondiag   Truncated Newton 1000    3/3      9/9      12/12
+nondiag   Truncated Newton 100000  3/3      9/9      12/12
+
+Commento all'esplorazione
+-------------------------
+fd_hess converge in tutte le combinazioni provate. In fd_both nondiag e'
+piu' robusta, soprattutto con Truncated Newton. Per diag i successi
+diminuiscono all'aumentare di n; a n=100000 non converge nessuna coppia.
+Totali dell'esplorazione: diag 30/72; nondiag 63/72; complessivo 93/144.
+
+Scelta dei passi tuned
+----------------------
+Per fd_hess si fissa h_hess=1e-4.
+Per fd_both si fissa (h_grad,h_hess)=(1e-4,1e-4).
+Per diag a n=100000 questa coppia non converge con tolgrad=1e-6
+e kmax=100.
+
+-------------------------------------------------------------------------------
+PUNTO 4B - RUN CON I PASSI TUNED
+-------------------------------------------------------------------------------
+Configurazioni tuned: fd_hess con h_hess=1e-4; fd_both con h_grad=h_hess=1e-4.
+Fonte dei risultati: results/fd_results.mat (24 run, 0 errori di esecuzione).
+
+RIEPILOGO DEL PUNTO 4
+---------------------
+Il conteggio indica run convergenti/run eseguite.
+Problema  Metodo            n       fd_hess  fd_both  totale
+diag      Modified Newton  2       1/1      1/1      2/2
+diag      Modified Newton  1000    1/1      1/1      2/2
+diag      Modified Newton  100000  1/1      0/1      1/2
+diag      NCG PR           2       1/1      1/1      2/2
+diag      NCG PR           1000    1/1      1/1      2/2
+diag      NCG PR           100000  1/1      0/1      1/2
+nondiag   Modified Newton  2       1/1      1/1      2/2
+nondiag   Modified Newton  1000    1/1      1/1      2/2
+nondiag   Modified Newton  100000  1/1      1/1      2/2
+nondiag   Truncated Newton 2       1/1      1/1      2/2
+nondiag   Truncated Newton 1000    1/1      1/1      2/2
+nondiag   Truncated Newton 100000  1/1      1/1      2/2
+
+Commento
+--------
+Per nondiag convergono entrambi i casi FD per tutti i metodi e dimensioni.
+Per diag fd_hess converge sempre; fd_both non converge a n=100000 con
+entrambi i metodi. Entrambe le run arrivano a 100 iterazioni.
+
+-------------------------------------------------------------------------------
+PUNTO 5 - SCELTA DEL MINIMO ESATTO E PUNTI INIZIALI CASUALI
+-------------------------------------------------------------------------------
+I parametri restano quelli del punto 3; cambia il punto iniziale, generato
+con la formula seguente.
+Per ogni problema e n si seleziona la run esatta convergente con
+||gradiente esatto|| minima. xk e' il suo punto finale.
+La distanza e' norm(xbar - xk).
+Il nuovo punto e' x0 = xbar + sqrt(distance/3) * randn(n,1), con seed 348736.
+
+Minimi di riferimento selezionati:
+
+Problema: diag
+  n=2       metodo=modified_newton
+    grad_min=1.21014310e-14 distance=4.79629532e+02 norm_x0=2.15107360e+01
+  n=1000    metodo=modified_newton
+    grad_min=3.01503236e-13 distance=2.24136574e+03 norm_x0=8.47539969e+02
+  n=100000  metodo=modified_newton
+    grad_min=2.81581036e-13 distance=2.26334681e+03 norm_x0=8.68318889e+03
+
+Problema: nondiag
+  n=2       metodo=modified_newton
+    grad_min=6.58024823e-10 distance=2.82842713e+00 norm_x0=4.07557716e+00
+  n=1000    metodo=truncated_newton
+    grad_min=1.47138824e-08 distance=6.32455532e+01 norm_x0=1.59619035e+02
+  n=100000  metodo=modified_newton
+    grad_min=1.47138824e-07 distance=6.32455532e+02 norm_x0=4.63561753e+03
+
+RIEPILOGO DEL PUNTO 5
+---------------------
+Il conteggio indica run convergenti/run eseguite.
+Problema  Metodo            n       exact   fd_hess  fd_both  totale
+diag      Modified Newton  2       1/1     1/1      1/1      3/3
+diag      Modified Newton  1000    1/1     1/1      1/1      3/3
+diag      Modified Newton  100000  0/1     0/1      0/1      0/3
+diag      NCG PR           2       1/1     1/1      1/1      3/3
+diag      NCG PR           1000    1/1     1/1      1/1      3/3
+diag      NCG PR           100000  0/1     0/1      0/1      0/3
+nondiag   Modified Newton  2       1/1     1/1      1/1      3/3
+nondiag   Modified Newton  1000    1/1     1/1      1/1      3/3
+nondiag   Modified Newton  100000  0/1     0/1      0/1      0/3
+nondiag   Truncated Newton 2       1/1     1/1      1/1      3/3
+nondiag   Truncated Newton 1000    1/1     1/1      1/1      3/3
+nondiag   Truncated Newton 100000  0/1     0/1      0/1      0/3
+
+Commento
+--------
+Con il punto iniziale casuale convergono tutte le combinazioni a n=2
+e n=1000. A n=100000 nessuna raggiunge la tolleranza entro 100
+iterazioni, per entrambe le funzioni.
+
+Dettagli delle run: results/point5/random_results.mat e
+results/random_results.csv (36 run, 0 errori).
+
+CONTEGGIO FINALE
+Punto 3: 12/12 run convergenti.
+Punto 4: 22/24 run convergenti.
+Punto 5: 24/36 run convergenti.

@@ -1,1 +1,8 @@
 # Project-specific ignore rules can be added here.
+results/RIEPILOGO_DIAG_CONVERGENZA.txt
+results/ANALISI_FD_ALL_RESULTS.txt
+results/ANALISI_FD_DIAG.txt
+results/fd_curvature_*_results.mat
+results/fd_curvature_*_results.csv
+results/local_tests_point4/
+experiments/tuning_diag/

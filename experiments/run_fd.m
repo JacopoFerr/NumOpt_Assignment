@@ -5,18 +5,20 @@
 %   - 'fd_hess': exact gradient, FD Hessian (Jacobian of the gradient);
 %   - 'fd_both': FD gradient, FD Hessian (from function values only).
 %
-% Two modes for the FD steps (variable h_mode below):
+% Modes for the FD steps and problem selection (variable h_mode below):
 %   'tuned': only the steps chosen in tuned_fd_<problem>(method, n,
 %            derivative_type), i.e. one run per method, n and case
 %            (the runs for Table 3);
 %   'all'  : every step h in {1e-12, 1e-8, 1e-4} (exploration, used to
-%            choose the steps).
+%            choose the steps) for both problems;
+%   'diag' : the h grid for the diagonal problem only; pair_mode still
+%            selects all h_grad/h_hess pairs or only equal pairs.
 %
 % The parameters are the SAME as point 3 (get_params), as required by the
 % assignment: do not change them here.
 %
-% Output: results/fd_results.mat ('tuned') or results/fd_all_results.mat
-% ('all'), containing
+% Output: results/fd_results.mat ('tuned'), results/fd_all_results.mat
+% ('all'), or results/fd_diag_run_fd_results.mat ('diag'), containing
 %     results = struct array with one element per run (see run_experiment);
 %     failed  = cell array with the runs stopped by an error.
 
@@ -28,17 +30,21 @@ setup_project();
 
 n_values = [2, 1e3, 1e5];
 
-h_mode = 'tuned';                  % 'tuned' or 'all'
+h_mode = 'tuned';                  % 'tuned', 'all', or 'diag'
 
-% Only for h_mode = 'all':
+% Used for h_mode = 'all' and 'diag':
 h_values = [1e-12, 1e-8, 1e-4];
-% 'all' : every pair (h_grad, h_hess) in the 'fd_both' case (9 runs);
-% 'same': only h_grad = h_hess (3 runs).
+% 'all' : every pair (h_grad, h_hess) in 'fd_both' (9 pairs);
+% 'same': only h_grad = h_hess (3 pairs).
 pair_mode = 'all';
 
 experiments = { ...
     'nondiag', {'modified_newton', 'truncated_newton'}; ...
     'diag',    {'modified_newton', 'ncg_pr'}};
+
+if strcmp(h_mode, 'diag')
+    experiments = experiments(strcmp(experiments(:, 1), 'diag'), :);
+end
 
 %% Run all the experiments
 
@@ -164,6 +170,9 @@ end
 project_root = fileparts(which('setup_project'));
 if strcmp(h_mode, 'tuned')
     output_file = fullfile(project_root, 'results', 'fd_results.mat');
+elseif strcmp(h_mode, 'diag')
+    output_file = fullfile(project_root, 'results', ...
+        'fd_diag_run_fd_results.mat');
 else
     output_file = fullfile(project_root, 'results', 'fd_all_results.mat');
 end
